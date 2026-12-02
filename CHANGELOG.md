@@ -6,6 +6,7 @@ All notable changes to sweet-spot are listed here. The format follows [Keep a Ch
 
 ### Changed
 
+- The handoff now names the repository the next session should start in, by its path. A session carries the settings of its project (permissions, hooks, rules) into every repository it works in, so a handoff that only said where the files come from could start the next session in the wrong project, with its rules applied to work elsewhere. This changes the default prompt only; a prompt file of your own stays as it is.
 - The marketplace entry no longer repeats the plugin description; `plugin.json` is the one place it is kept. The two copies had drifted apart. Claude Code takes the description from `plugin.json` when the entry has none: checked with Claude Code 2.1.327, with a separate config, by adding a marketplace without the entry's description from a local path and reading `claude plugin list --available --json`.
 
 ## [0.4.0] - 2026-10-31
