@@ -587,6 +587,11 @@ test('DEFAULT_PROMPT: asks to redact secrets and to name the skills the next ses
   expect(DEFAULT_PROMPT).toContain('Suggested skills')
 })
 
+// A session carries its project's settings (permissions, hooks, rules) into every repository it touches, so the handoff says where to start it.
+test('DEFAULT_PROMPT: asks for the repository the next session should start in, by its path', async () => {
+  expect(DEFAULT_PROMPT).toContain('Repository: the path of the repository the next session should start in')
+})
+
 test('Pairing: a stop and the end of its turn are judged once both are in, in either order, and the stop only once', async () => {
   const stop = { background_tasks: [task('running')] }
   const early = freshPairing()
