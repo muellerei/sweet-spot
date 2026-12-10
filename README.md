@@ -69,7 +69,7 @@ The sweet spot is the range where the context is big enough to hold the work and
 - **Cost.** Every call re-reads the whole context. Measured over real sessions, most of the cost came from calls on more than 200k tokens.
 - **Reliability.** "As token count grows, accuracy and recall degrade" ([Anthropic](https://platform.claude.com/docs/en/build-with-claude/context-windows)). An independent test of 18 models found the same ([Chroma](https://www.trychroma.com/research/context-rot)).
 
-A fresh session starts at 62k to 98k tokens in real handovers. Nobody publishes where the line lies, and the picture is a sketch. The default of `200000` comes from the cost measurement. The mod does not claim that a fresh session answers better, only that a long one costs more.
+A fresh session starts at 62k to 98k tokens in real handovers. Nobody publishes where the line lies, and the picture is a sketch. The default of `200000` comes from the cost measurement. A cost model of where a handover pays off puts the optimum between 130k and 190k tokens, with 200k at most 14 percent dearer per call: [docs/architecture.md](docs/architecture.md#where-the-optimum-lies). The mod does not claim that a fresh session answers better, only that a long one costs more.
 
 ## What it does
 
