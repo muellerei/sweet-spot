@@ -11,7 +11,7 @@ All notable changes to sweet-spot are listed here. The format follows [Keep a Ch
 
 ### Chosen, with the reason
 
-- **`threshold` 200000, checked against a cost model.** The default stays. A model of what a handover costs against the reading it saves puts the optimum between 130k and 190k tokens in four cost models, with the context growing by 2.5k tokens per call as measured in four consecutive real sessions. 200k costs 0.5 to 14 percent more per call than the optimum and leaves room for what the model does not count, such as detail lost in a handover. Formula, table and limits: [docs/architecture.md](docs/architecture.md#where-the-optimum-lies).
+- **`threshold` 200000, checked against a cost model.** The default stays. A model of what a handover costs against the reading it saves puts the optimum between 135k and 185k tokens in four cost models, with a fresh session starting at 82k and the context growing by 2.0k tokens per call, both measured over three weeks of real sessions with 141 handovers. 200k costs 0.5 to 12 percent more per call than the optimum and leaves room for what the model does not count, such as detail lost in a handover. Formula, table and limits: [docs/architecture.md](docs/architecture.md#where-the-optimum-lies).
 
 ## [0.4.0] - 2026-10-31
 
