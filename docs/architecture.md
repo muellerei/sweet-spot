@@ -146,3 +146,43 @@ The default threshold comes from real sessions: calls above 200k tokens made up 
 what a fresh session reads again kept 200k the steadiest start across the assumptions tried. The lowest accepted value keeps a fresh
 session from handing over again at once. The values and their reasons are in the CHANGELOG, under "Chosen, with the reason"; the raw
 sessions are not in the repository.
+
+### Where the optimum lies
+
+A cost model lands in the same range. It assumes the context grows by g tokens with every API call and that a session starts at
+C₀ after a handover. Every call reads the whole context from the cache, at weight 0.1. A handover costs H once: writing the start
+context of the fresh session, the handoff text, and reading files again.
+
+Handing over after n calls then costs, per call:
+
+```text
+H/n + 0.1·C₀ + 0.05·g·n
+```
+
+The minimum lies at:
+
+```text
+n* = √(2H / (0.1·g))        threshold L* = C₀ + g·n*
+```
+
+Put plainly: hand over once the extra reading since the session started has cost as much as one handover. For a single session at
+context C, a handover pays off when more than H / (0.1·(C − C₀)) calls are still to come: 3 to 12 at 300k, 6 to 20 at 200k,
+depending on H.
+
+C₀ = 70k lies inside the 62k to 98k a fresh session starts at. g = 2.5k per call was measured in four consecutive real sessions,
+each handing over to the next, 345 calls in all. The saving is the cost per call, against handing the same work over at 400k:
+
+| Cost model                                              | H    | Optimum L* | Saving at 200k / 250k / 300k |
+| ------------------------------------------------------- | ---- | ---------- | ---------------------------- |
+| cache reads at 0.1, writes and output at 1              | 75k  | 131k       | 38 / 29 / 20 %               |
+| the same, plus 50k of files read again                  | 125k | 149k       | 35 / 27 / 19 %               |
+| API prices with the 1-hour cache (writes ×2, output ×5) | 165k | 161k       | 33 / 26 / 18 %               |
+| API prices, plus 50k of files read again                | 265k | 185k       | 27 / 23 / 16 %               |
+
+How this fits the default: the optimum lies between 130k and 190k in every model. 200k costs 14, 7, 4 and 0.5 percent more per call
+than the optimum of each row, 250k costs 30, 19, 14 and 6 percent more. So 200k stays close to the optimum in all four models and
+leaves room for what the model does not count, which makes a handover dearer and moves the optimum up.
+
+Limits of the model: H, the weights the usage limit of a subscription gives to reads, writes and output (not published), and even
+growth are assumptions. H sits under the root, so twice the H moves n* by only about 40 percent. Detail lost in a handover is not
+priced in.

@@ -9,6 +9,10 @@ All notable changes to sweet-spot are listed here. The format follows [Keep a Ch
 - The handoff now names the repository the next session should start in, by its path. A session carries the settings of its project (permissions, hooks, rules) into every repository it works in, so a handoff that only said where the files come from could start the next session in the wrong project, with its rules applied to work elsewhere. This changes the default prompt only; a prompt file of your own stays as it is.
 - The marketplace entry no longer repeats the plugin description; `plugin.json` is the one place it is kept. The two copies had drifted apart. Claude Code takes the description from `plugin.json` when the entry has none: checked with Claude Code 2.1.327, with a separate config, by adding a marketplace without the entry's description from a local path and reading `claude plugin list --available --json`.
 
+### Chosen, with the reason
+
+- **`threshold` 200000, checked against a cost model.** The default stays. A model of what a handover costs against the reading it saves puts the optimum between 130k and 190k tokens in four cost models, with the context growing by 2.5k tokens per call as measured in four consecutive real sessions. 200k costs 0.5 to 14 percent more per call than the optimum and leaves room for what the model does not count, such as detail lost in a handover. Formula, table and limits: [docs/architecture.md](docs/architecture.md#where-the-optimum-lies).
+
 ## [0.4.0] - 2026-10-31
 
 ### Added
