@@ -1,6 +1,6 @@
 {
   "name": "sweet-spot",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Waits for a safe pause, then hands your session over or compacts it.",
   "author": {
     "name": "Patrick Müller",

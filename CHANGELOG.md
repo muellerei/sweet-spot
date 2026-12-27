@@ -4,6 +4,8 @@ All notable changes to sweet-spot are listed here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-27
+
 ### Changed
 
 - The handoff now names the repository the next session should start in, by its path. A session carries the settings of its project (permissions, hooks, rules) into every repository it works in, so a handoff that only said where the files come from could start the next session in the wrong project, with its rules applied to work elsewhere. This changes the default prompt only; a prompt file of your own stays as it is.
