@@ -27,7 +27,15 @@ def expect(found, wanted, where):
 readme = read('README.md')
 fresh = f'{FRESH[0] // 1000}k to {FRESH[1] // 1000}k'
 
-expect(re.findall(r'A fresh session starts at (\d+k to \d+k)', readme), fresh, 'README Why, fresh session range')
+# The README's Why section repeats the measured start of a fresh session from the cost model; architecture.md is where it is derived.
+model = re.search(r'C₀ = (\d+k) is the median start of a fresh session over (\d+) real handovers in three weeks, half of them between (\d+k) and (\d+k)',
+                  ' '.join(read('docs', 'architecture.md').split()))
+if model is None:
+    problems.append('docs/architecture.md, start of a fresh session: nothing found, the pattern no longer matches the text')
+else:
+    median, handovers, low, high = model.groups()
+    expect(re.findall(r'Over (\d+) real handovers in three weeks, a fresh session started at a median of (\d+k) tokens, half of them between (\d+k) and (\d+k)', readme),
+           (handovers, median, low, high), 'README Why, start of a fresh session')
 expect(re.findall(r'fresh session: (\d+k to \d+k) tokens', readme), fresh, 'README Handoff or compact, fresh session range')
 expect(re.findall(r'(\d+k) tokens, and at the end', readme), f'{THRESHOLD // 1000}k', 'README example threshold')
 expect(re.findall(r'default of `(\d+)`', readme), str(THRESHOLD), 'README Why, threshold default')
