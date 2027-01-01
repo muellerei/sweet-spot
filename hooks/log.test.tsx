@@ -403,6 +403,17 @@ modTest('while the command is awaited, a turn that is not its own is logged, at 
   expect(seen.logs).toContain("debug: the end of turn t3 is not the command's, still waiting for it")
 })
 
+modTest("a command's turn that runs past 5 minutes is logged as still awaited", LIVE, async ($, on) => {
+  const seen = withMod(on)
+  const world = sessionWith(on)
+  hostWith(on, AT('info'))
+  await reachThreshold($, world)
+  await startTurn($, 't2')
+  await world.clock.advance(5 * MINUTE)
+  expect(seen.logs).toContain("info: the command's turn runs for 5 minutes, still waiting for it")
+  expect(seen.logs.filter(l => l.startsWith('warn:'))).toEqual([])
+})
+
 const PROMPT_FILE = promptPath('/home/me')
 
 modTest('the internal handoff is logged with where its prompt came from and how long it took', LIVE, async ($, on) => {

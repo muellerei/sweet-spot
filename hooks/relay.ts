@@ -22,7 +22,7 @@ import {
   type Still,
 } from './handoff'
 import type { Config, Method } from './config'
-import { fellBackLine } from './report'
+import { commandStillRunsLine, fellBackLine } from './report'
 import type { Level } from './log'
 import type { Ended, State } from './state'
 
@@ -51,8 +51,9 @@ export type Io = {
   forget: (key: string) => Promise<void>
 }
 
-// The command's turn takes seconds; this is for a turn that never ends, or one held by a permission prompt nobody answers.
-const TURN_TIMEOUT_MS = 5 * 60_000
+// The command's turn takes seconds; this is for a turn that never starts, or one that runs on, such as one held by a permission prompt.
+const TURN_TIMEOUT_MINUTES = 5
+const TURN_TIMEOUT_MS = TURN_TIMEOUT_MINUTES * 60_000
 
 // The stage says how far the handoff got, and so what is left to put right: up to `read`, and at `model-fork`, nothing has changed in the
 // session (`cancelled`: the user's own Esc, not tried another way), `clear` failed before it changed anything, and `submit` failed after it, in the fresh session. `error` is what no stage
@@ -72,6 +73,10 @@ export const why = (err: unknown): string => (err instanceof Error ? err.message
 
 // `command.run` settles at once, long before the turn it starts ends: the wait is for that turn's `turn.complete`, which `endOfTurn` passes
 // on. Registered before the command runs, so that an end cannot come unseen.
+// A turn that runs past the limit is given up or waited for, and the wait is said once. A handover waits: while a turn runs the host refuses
+// a compact, so giving up would leave nothing to hand over with and drop the handoff the turn still writes. The turn's end, Esc and the end
+// of the session (`endOfSession`) end the wait. The idle handoff gives up: nobody is there to answer what may hold the turn, and the mod can
+// write the handoff while it runs.
 const waitForTurnEnd = (io: Io, state: State) => {
   let timer: { cancel: () => void } | undefined
   const ended = new Promise<Ended>(resolve => {
@@ -81,7 +86,12 @@ const waitForTurnEnd = (io: Io, state: State) => {
       resolve(result)
     }
     state.turnWait = { own: undefined, end }
-    timer = io.after(TURN_TIMEOUT_MS, () => end({ failure: `the command's turn did not end within ${TURN_TIMEOUT_MS / 60_000} minutes` }))
+    timer = io.after(TURN_TIMEOUT_MS, () => {
+      const runs = state.turnWait?.own !== undefined
+      if (!runs || !state.handingOver) return end({ failure: `the command's turn did not ${runs ? 'end' : 'start'} within ${TURN_TIMEOUT_MINUTES} minutes` })
+      io.tell(commandStillRunsLine(TURN_TIMEOUT_MINUTES))
+      io.log('info', `the command's turn runs for ${TURN_TIMEOUT_MINUTES} minutes, still waiting for it`)
+    })
   })
   return { ended, cancel: () => state.turnWait?.end({ failure: 'cancelled' }) }
 }
@@ -115,6 +125,12 @@ export const endOfTurn = (state: State, e: { turnId: string; answer: string; rea
   else if (e.reason === 'aborted') wait.end({ failure: "the command's turn was interrupted", cancelled: true })
   else wait.end({ failure: `the command's turn ended without an answer (${e.reason})` })
   return 'own'
+}
+
+// A session that ends under the command's turn (a /clear or /resume by hand) is the user's own stop. Only for a handover, which waits without
+// a limit: the mod's own `/clear` comes after the wait, and the idle handoff is dropped by the end of the pause.
+export const endOfSession = (state: State): void => {
+  if (state.handingOver) state.turnWait?.end({ failure: 'the session ended', cancelled: true })
 }
 
 const FAILURE = 'failure'

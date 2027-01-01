@@ -57,6 +57,10 @@ const INSTEAD: Record<Method, string> = {
 }
 export const fellBackLine = (reason: string, from: Method, to: Method): string => `${FAILED[from](reason)}, ${INSTEAD[to]}`
 
+// The command's turn runs on past the limit, most likely at a permission prompt: said once, with what the person can do.
+export const commandStillRunsLine = (minutes: number): string =>
+  `the handoff command is still running after ${minutes} minutes, the handover waits for it: a permission prompt may need your answer, Esc cancels the handover`
+
 export const HANDOFF_UNDER_WAY = 'a handover is in progress, try again when it is done'
 
 export const REDELIVER_UNDER_WAY = 'a redelivery is under way'

@@ -141,6 +141,28 @@ modTest("a command's turn ended with Esc gives no handoff, and the mod writes it
   expect(idleLines(seen.logs).filter(l => l.startsWith('warn:'))).toEqual(['warn: idle: the command gave no handoff (stage cancelled), the mod writes it'])
 })
 
+// Nobody is there to answer what holds the turn, and the mod can write the handoff while it runs: the limit stays here.
+modTest("a command's turn that runs past 5 minutes in a pause is given up, and the mod writes the handoff", COMMAND, async ($, on) => {
+  const { seen, world, host } = idleSession(on)
+  await answer($)
+  await world.clock.advance(55 * MINUTE)
+  await startTurn($, 'c1')
+  await world.clock.advance(5 * MINUTE)
+  expect(host.modelForkPrompts).toHaveLength(1)
+  expect(seen.toasts).toEqual([])
+  expect(idleLines(seen.logs)).toContain('warn: idle: the command gave no handoff (stage turn), the mod writes it')
+})
+
+modTest('the end of the session while the command writes the idle handoff does not have the mod write one at once', COMMAND, async ($, on) => {
+  const { world, host } = idleSession(on)
+  await answer($)
+  await world.clock.advance(55 * MINUTE)
+  await startTurn($, 'c1')
+  await $.session.end({ reason: 'clear', sessionId: 'old', resume: { id: 'old' } })
+  await world.clock.settle()
+  expect(host.modelForkPrompts).toEqual([])
+})
+
 modTest("a permission the command's turn asks for is turned down at once, and the mod writes the handoff", COMMAND, async ($, on) => {
   const { seen, world, host } = idleSession(on, { toolResults: [REJECTED_BY_USER] })
   await answer($)

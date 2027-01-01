@@ -4,6 +4,11 @@ All notable changes to sweet-spot are listed here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+### Fixed
+
+- A handover through your own command failed when a permission prompt held the command for more than 5 minutes. The mod then gave up and fell back, by default to a compact, which Claude Code refuses while an answer runs. So the handover failed with "compact was refused", and the handoff the command wrote after your answer was not used. The handover now waits as long as the command's answer runs and says so once after 5 minutes; Esc still cancels it. A command whose answer never starts is given up after 5 minutes as before, and so is one that runs on while the idle handoff is written. Seen in 2 of 827 handovers, both at a permission prompt. Checked by hand in the terminal with Claude Code 2.1.358 and a prompt left open for more than 5 minutes: the version before failed, this one handed over after the answer, and Esc at the prompt cancelled.
+- A subagent's turn that started between the command and the command's own answer was taken for that answer, so the handoff was not used. Only a turn of the main conversation counts now. This can happen when the emergency brake hands over while a subagent runs; found in review, not seen in use.
+
 ## [0.4.1] - 2026-12-27
 
 ### Changed
