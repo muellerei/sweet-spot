@@ -15,6 +15,7 @@ import {
   startSession,
   startTurn,
   stop,
+  typeInto,
   withMod,
   type SessionWorld,
   type TestEngine,
@@ -35,6 +36,8 @@ import {
 
 const RUN = `run handoff ${ASK_FOR_PATH}`
 const NO_PATH = 'the answer names no handoff file'
+const STILL_RUNNING =
+  'the handoff command is still running after 5 minutes, the handover waits for it: a permission prompt may need your answer, Esc cancels the handover'
 
 type World = SessionWorld
 
@@ -196,12 +199,12 @@ const failing: [string, (host: ReturnType<typeof hostWith>) => void, (w: World, 
     [RUN],
   ],
   [
-    'its turn never ends',
+    'its turn never starts',
     () => {},
     async w => {
       await w.clock.advance(5 * MINUTE)
     },
-    "the command's turn did not end within 5 minutes",
+    "the command's turn did not start within 5 minutes",
     [RUN],
   ],
   ['no path is named and no file was written', () => {}, async (w, $) => commandTurnEnds($, w, 'Done, trust me.'), 'the answer names no handoff file', [RUN]],
@@ -283,7 +286,7 @@ modTest('a submit that throws says so in the same way', LIVE, async ($, on) => {
   expect(seen.logs).toEqual([DUE, failure(`the fresh session did not get the handoff (no implementation for prompt.submit); it is in ${FILE}`)])
 })
 
-modTest('the end of the command turn after the wait timed out starts nothing', LIVE, async ($, on) => {
+modTest('a command turn that starts after the wait timed out starts nothing', LIVE, async ($, on) => {
   withMod(on)
   const world = sessionWith(on)
   const host = hostWith(on, { files: { [FILE]: NOTES } })
@@ -291,6 +294,71 @@ modTest('the end of the command turn after the wait timed out starts nothing', L
   await world.clock.advance(5 * MINUTE)
   await commandTurnEnds($, world, `HANDOFF_PATH: ${FILE}`)
   expect(host.steps).toEqual([RUN])
+})
+
+// A permission prompt holds the command's turn until the person answers. While it runs the host refuses a compact, so no other way could take
+// over, and the handoff it still writes is the one to use.
+modTest("a command's turn that runs past 5 minutes is waited for, said once, and its handoff is handed over", LIVE, async ($, on) => {
+  const seen = withMod(on)
+  const world = sessionWith(on)
+  const host = hostWith(on, { files: { [FILE]: NOTES } })
+  await reachThreshold($, world)
+  await startTurn($, 't2')
+  await world.clock.advance(5 * MINUTE - 1)
+  expect(seen.logs).toEqual([DUE])
+  await world.clock.advance(1)
+  expect(seen.logs).toEqual([DUE, STILL_RUNNING])
+  expect(seen.toasts).toEqual([DUE, STILL_RUNNING])
+  await world.clock.advance(60 * MINUTE)
+  expect(host.steps).toEqual([RUN])
+  await endTurn($, 'answer', { turnId: 't2', answer: `HANDOFF_PATH: ${FILE}` })
+  await world.clock.settle()
+  expect(host.steps).toEqual([RUN, 'run clear', `submit ${firstMessage(NOTES)}`])
+  expect(host.modelForkPrompts).toEqual([])
+  expect(seen.logs).toEqual([DUE, STILL_RUNNING, HANDED])
+})
+
+modTest('Esc after 5 minutes still cancels, and what was typed meanwhile goes in', LIVE, async ($, on) => {
+  const seen = withMod(on)
+  const world = sessionWith(on)
+  const host = hostWith(on, { files: { [FILE]: NOTES } })
+  await reachThreshold($, world)
+  await startTurn($, 't2')
+  await world.clock.advance(6 * MINUTE)
+  await typeInto($, 'and the tests')
+  await endTurn($, 'aborted', { turnId: 't2' })
+  await world.clock.settle()
+  expect(host.steps).toEqual([RUN, 'submit and the tests'])
+  expect(seen.logs).toEqual([DUE, STILL_RUNNING, 'cancelled, the session is as it was'])
+})
+
+// The emergency brake hands over while a subagent runs, and that one can start a turn before the command does.
+modTest("a subagent's turn that starts first is not taken for the command's: Esc cancels and nothing typed stays held", LIVE, async ($, on) => {
+  const seen = withMod(on)
+  const world = sessionWith(on)
+  const host = hostWith(on, { files: { [FILE]: NOTES } })
+  await reachThreshold($, world)
+  await $.turn.start({ text: 'go', turnId: 'a1-t1', agentId: 'a1' } as never)
+  await startTurn($, 't2')
+  await typeInto($, 'and the tests')
+  await endTurn($, 'aborted', { turnId: 't2' })
+  await world.clock.settle()
+  expect(host.steps).toEqual([RUN, 'submit and the tests'])
+  expect(seen.logs).toEqual([DUE, 'cancelled, the session is as it was'])
+})
+
+// A session that ends under the command's turn (a /clear or /resume by hand) brings no end of that turn to wait for.
+modTest("the end of the session ends the wait for the command's turn, and nothing typed stays held", LIVE, async ($, on) => {
+  const seen = withMod(on)
+  const world = sessionWith(on)
+  const host = hostWith(on, { files: { [FILE]: NOTES } })
+  await reachThreshold($, world)
+  await startTurn($, 't2')
+  await typeInto($, 'and the tests')
+  await $.session.end({ reason: 'clear', sessionId: 'old', resume: { id: 'old' } })
+  await world.clock.settle()
+  expect(host.steps).toEqual([RUN, 'submit and the tests'])
+  expect(seen.logs).toEqual([DUE, 'cancelled, the session is as it was'])
 })
 
 // The time limit of one wait must not reach into the next.

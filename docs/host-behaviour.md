@@ -129,8 +129,11 @@ Measured 2026-10-31, Claude Code 2.1.316; throwaway mod that logged `prompt.subm
 
 - **A permission prompt in the command's turn holds it.** Without allow rules for what the command runs, the turn stops at a prompt
   until someone answers. _Measured 2026-10-09, version not recorded; live session started with project settings only, the handoff command of the project._
-  sweet-spot gives up on the command's turn after 5 minutes and
-  falls back; the README names the allow rules.
+  A handover waits for the answer and says so once after 5 minutes; the README names the allow rules.
+- **A compact is refused while that prompt is open,** with "$.session.compact: a turn is running (…); the conversation compacts between
+  turns, so call it from turn.complete or later". _Seen 2026-11-09, Claude Code 2.1.319, and 2026-12-27, 2.1.358: live handovers
+  whose command waited at a prompt past the 5 minutes the mod then allowed. Measured again 2027-01-01, 2.1.358, with the same mod._
+  So no fallback to `builtin-compact` can take over from a turn that still runs, and the mod waits for it.
 - **Esc at that prompt ends the turn as an ordinary answer,** not as `aborted`, with an empty answer. _Measured 2026-10-09, version not
   recorded; Esc at the prompt in the same session. Seen again 2026-10-10, Claude Code 2.1.296, with what `tool.call` returns._ The
   `tool.call` of the command's tool returns, after 3.4 s, `isError: true` with a text that begins "The user doesn't want to proceed with

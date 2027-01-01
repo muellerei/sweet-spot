@@ -29,6 +29,7 @@ import { logger, refresh, shows } from './log'
 import {
   carryOut,
   deliverReturn,
+  endOfSession,
   endOfTurn,
   noteToolResult,
   prepare,
@@ -1155,7 +1156,8 @@ export const register: Register = (on, options) => {
     if (config !== undefined) state.answerRunning = true
     state.lastStop = undefined
     const awaited = state.turnWait !== undefined
-    const own = startOfTurn(state, e.turnId)
+    // A subagent can start a turn before the command does, when the emergency brake hands over despite it; its end is never the one awaited.
+    const own = ofMainLoop(e) && startOfTurn(state, e.turnId)
     // A turn is the end of a pause, unless it is the command's own while it writes the handoff. Any other turn meanwhile ends it: a slash
     // command that starts one, or the message held meanwhile, whose turn starts while it is put in (its submit settles once the turn started).
     const over = state.preparing && own ? undefined : endPause($, state, 'a turn started')
@@ -1298,8 +1300,10 @@ export const register: Register = (on, options) => {
     return out
   })
 
-  // The end of the session (exit, /clear, a resume) ends a countdown: a /clear can come with no edit, submit or turn, from the history.
+  // The end of the session (exit, /clear, a resume) ends a handover's wait for the command's turn.
+  // It ends a countdown too: a /clear can come with no edit, submit or turn, from the history.
   on('session.end', async ($, e, next) => {
+    endOfSession(state)
     await endCountdown($, settings, state, 'session').catch(() => {})
     await endAsap($, settings, state, 'the session ended').catch(() => {})
     state.lastStop = undefined

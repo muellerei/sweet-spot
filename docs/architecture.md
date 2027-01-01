@@ -102,8 +102,11 @@ Each is explained in a comment at the place named.
   and the `classic.Stop` handler, which says why a subagent's end is left out).
 - A handoff starts only after the stop has returned; the command's turn would otherwise wait on the stop (`handOver`).
 - Typing is held first, before anything is awaited (the `prompt.submit` handler in `register`).
-- The wait for the command's turn is set up before the command runs, and only the first turn that starts after it is the command's
-  (`waitForTurnEnd`, `startOfTurn`, `endOfTurn` in `relay.ts`).
+- The wait for the command's turn is set up before the command runs, and only the first turn of the main loop that starts after it is
+  the command's; a subagent's never is (`waitForTurnEnd`, `startOfTurn`, `endOfTurn` in `relay.ts`, `turn.start` in `register.tsx`).
+- A handover waits for that turn as long as it runs, because the host refuses a compact meanwhile; the turn's end, Esc and the end of
+  the session end the wait. A turn that never starts is given up, and so is one that runs on while the idle handoff is written
+  (`waitForTurnEnd`, `endOfSession` in `relay.ts`).
 - `builtin-compact` needs the stop before `turn.complete`: the host refuses a compact from inside the stop, and the mod judges only once
   both are in. The "either order" of `pairing.ts` does not hold for it (`throughBuiltinCompact`; host-behaviour, `$.session.compact`).
 - The compact mark is set or cleared before `decide` judges and the first way is named, or the first pause after a compact that was not

@@ -82,12 +82,12 @@ const fallingBack: [string, (host: Host) => void, (w: SessionWorld, $: TestEngin
     "the command's turn ended without an answer (error)",
   ],
   [
-    'its turn never ends',
+    'its turn never starts',
     () => {},
     async w => {
       await w.clock.advance(5 * MINUTE)
     },
-    "the command's turn did not end within 5 minutes",
+    "the command's turn did not start within 5 minutes",
   ],
   ['no path is named and no file was written', () => {}, (w, $) => commandTurnEnds($, w, 'Done, trust me.'), 'the answer names no handoff file'],
   [
