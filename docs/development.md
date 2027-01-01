@@ -58,6 +58,6 @@ must be empty.
 
 `tsc` checks against the types Claude Code lays down under `.claude-plugin/types/` when it loads the mod. A headless run lays them
 down only with `CLAUDE_CODE_PLUGIN_DIR_WATCH=1` (see [host-behaviour.md](host-behaviour.md), under Loading); an interactive session
-does it on its own. No sign-in is needed: without one the call ends with "Not logged in", after the types are written. The types
+does it on its own. The script starts one with `-p /exit`, which calls no model and needs no sign-in. The types
 follow the Claude Code that wrote them, so lay them down again after a change of version. Never commit them; their folder ignores
 itself.
