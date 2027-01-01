@@ -36,8 +36,10 @@ claude plugin test .
 
 check 'Types'
 # Claude Code lays down .claude-plugin/types/ only while it watches plugin folders, which a headless run does not do unless told to.
-# No sign-in is needed: the call fails with "Not logged in" after the types are written.
-CLAUDE_CODE_PLUGIN_DIR_WATCH=1 claude --plugin-dir . -p ok || true
+# `/exit` is handled without a model call, so this needs no sign-in and costs nothing where there is one. A prompt such as `ok` would be a
+# full agent session with the user's hooks; no tools and no user settings here in case `/exit` ever changes.
+CLAUDE_CODE_PLUGIN_DIR_WATCH=1 claude --plugin-dir . --setting-sources "" --strict-mcp-config \
+  --tools "" --no-session-persistence -p /exit < /dev/null > /dev/null
 npx -p typescript@5 tsc -p .
 
 check 'Format'

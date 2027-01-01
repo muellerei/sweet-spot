@@ -94,6 +94,9 @@ Measured 2026-10-31, Claude Code 2.1.316; throwaway mod that logged `prompt.subm
   2026-10-10, Claude Code 2.1.294 and 2.1.296; fresh clone, empty config folder, no key: with the variable the types were there and
   `tsc` passed although the call ended with "Not logged in", without it there were none._ A mod's CI can type-check against each
   Claude Code version it runs without a secret.
+- **`-p /exit` loads the mod and calls no model.** It answers "/exit isn't available in this environment.", ends with code 0 and lays down
+  the types under the same condition. _Measured 2027-01-01, Claude Code 2.1.296 and 2.1.358 with an empty config folder, and 2.1.358
+  signed in._ `docs/src/checks.sh` starts Claude Code this way.
 
 ## Reload
 
