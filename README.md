@@ -58,6 +58,15 @@ handed over, the fresh session carries on from the handoff
 
 By default the mod writes the handoff itself with a built-in prompt, clears the session and starts the fresh one with it; if that fails, it compacts the session instead. `~/.claude/sweet-spot/handoff-prompt.md` replaces that prompt. `handoff_method` and `handoff_fallback` choose the ways: Claude Code's own `/compact`, the mod's handoff, or a handoff command of your own. To watch first, turn `dry_run` on in `/config`: then it only says when it would hand over. See [Settings](#settings).
 
+To update, run these in a shell, in this order, and restart Claude Code:
+
+```bash
+claude plugin marketplace update muellerei-sweet-spot
+claude plugin update sweet-spot@muellerei-sweet-spot
+```
+
+The second command alone can report that the old version is the latest, because it compares with the local copy of the marketplace. The first command refreshes that copy.
+
 Ideas, questions and a quick "works on my setup" are all welcome: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Why
