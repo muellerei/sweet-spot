@@ -4,6 +4,10 @@ All notable changes to sweet-spot are listed here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+### Added
+
+- The README says how to update: refresh the marketplace, then update the mod. With the second command alone, Claude Code 2.1.358 reported 0.4.1 as the latest version although 0.4.2 was out.
+
 ## [0.4.2] - 2027-01-01
 
 ### Fixed
